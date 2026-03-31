@@ -3,6 +3,7 @@ import { Users, Briefcase, CheckSquare, DollarSign, AlertTriangle, Clock, Trendi
 import { useAppStore } from '@/store/app.store';
 import { useDisertantes, useAuspiciantes, useTareas, useCobros, useLogistica } from '@/hooks/useData';
 import { StatCard, Card, Badge, EmptyState, Spinner } from '@/components/ui';
+import type { EstadoAuspiciante } from '@/types';
 import { DISERTANTE_ESTADOS, AUSPICIANTE_ESTADOS, PRIORIDAD_CONFIG, TAREA_ESTADOS, formatDate, isOverdue } from '@/lib/utils';
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { cn } from '@/lib/utils';
@@ -50,8 +51,8 @@ export default function DashboardModule() {
     { name: 'Rechazados', value: disertantes.filter(d => d.estado === 'rechazado').length, color: '#ef4444' },
   ].filter(d => d.value > 0);
 
-  const ausBarData = ['invitacion_enviada','esperando_respuesta','interesado','stand_seleccionado','confirmado','facturado','pagado'].map(estado => ({
-    name: AUSPICIANTE_ESTADOS[estado as any].label.replace(' ', '\n'),
+  const ausBarData = (['invitacion_enviada','esperando_respuesta','interesado','stand_seleccionado','confirmado','facturado','pagado'] as EstadoAuspiciante[]).map(estado => ({
+    name: AUSPICIANTE_ESTADOS[estado].label,
     cantidad: auspiciantes.filter(a => a.estado === estado).length,
   }));
 
