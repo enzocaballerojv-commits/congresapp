@@ -3,17 +3,26 @@ import { useState } from 'react';
 import { DollarSign, TrendingUp, Clock, CheckCircle } from 'lucide-react';
 import { useAppStore } from '@/store/app.store';
 import { useCobros } from '@/hooks/useData';
+import { useFilters } from '@/hooks/useFilters';
+import { FilterBar, type FilterDef } from '@/components/ui/FilterBar';
 import { Badge, Button, Modal, Input, Select, Textarea, StatCard, EmptyState, Card, Spinner } from '@/components/ui';
 import { COBRO_ESTADOS, formatDate } from '@/lib/utils';
 import type { Cobro, EstadoCobro } from '@/types';
 
+const COBROS_FILTERS: FilterDef[] = [
+  { id: 'estado', label: 'Estado', type: 'select', options: Object.entries(COBRO_ESTADOS).map(([v,c]) => ({ value: v, label: c.label })) },
+  { id: 'monto', label: 'Monto USD', type: 'number_range' },
+  { id: 'fecha_pago', label: 'Fecha de pago', type: 'date_range' },
+];
+
 export default function CobrosModule() {
   const { selectedCongress } = useAppStore();
   const { data, loading, update } = useCobros(selectedCongress?.id);
+  const { activeFilters, search, setSearch, addFilter, removeFilter, clearAll, applyFilters } = useFilters();
   const [editing, setEditing] = useState<Cobro | null>(null);
   const [form, setForm] = useState<Partial<Cobro>>({});
   const [saving, setSaving] = useState(false);
-  const [filterEstado, setFilterEstado] = useState('');
+
 
   const openEdit = (c: Cobro) => { setEditing(c); setForm({ ...c }); };
 
@@ -27,7 +36,23 @@ export default function CobrosModule() {
 
   if (!selectedCongress) return <EmptyState icon="🏛️" title="Seleccioná un congreso" />;
 
-  const filtered = filterEstado ? data.filter(c => c.estado === filterEstado) : data;
+  const filtered = applyFilters(data, {
+    estado: (c, v) => c.estado === v,
+    monto: (c, v) => {
+      const [min, max] = v.split('|').map(Number);
+      if (min && max) return c.monto_usd >= min && c.monto_usd <= max;
+      if (min) return c.monto_usd >= min;
+      if (max) return c.monto_usd <= max;
+      return true;
+    },
+    fecha_pago: (c, v) => {
+      const [from, to] = v.split('|');
+      if (!c.fecha_pago) return false;
+      if (from && c.fecha_pago < from) return false;
+      if (to && c.fecha_pago > to) return false;
+      return true;
+    },
+  });
   const totalFacturado = data.reduce((s, c) => s + c.monto_usd, 0);
   const totalPagado = data.filter(c => c.estado === 'pagado').reduce((s, c) => s + c.monto_usd, 0);
   const pendiente = data.filter(c => c.estado === 'pendiente').length;
@@ -39,13 +64,7 @@ export default function CobrosModule() {
           <h1 className="text-xl font-semibold text-gray-900">Cobros</h1>
           <p className="text-sm text-gray-500 mt-0.5">Generados automáticamente al seleccionar stand</p>
         </div>
-        <select value={filterEstado} onChange={e => setFilterEstado(e.target.value)}
-          className="text-sm border border-gray-200 rounded-lg px-3 py-2 bg-white focus:outline-none">
-          <option value="">Todos los estados</option>
-          {Object.entries(COBRO_ESTADOS).map(([v, c]) => (
-            <option key={v} value={v}>{c.label}</option>
-          ))}
-        </select>
+
       </div>
 
       <div className="grid grid-cols-4 gap-4">
@@ -53,6 +72,23 @@ export default function CobrosModule() {
         <StatCard label="Monto total" value={`$${totalFacturado.toLocaleString()}`} icon={<TrendingUp className="w-4 h-4" />} color="blue" sub="USD comprometido" />
         <StatCard label="Monto cobrado" value={`$${totalPagado.toLocaleString()}`} icon={<CheckCircle className="w-4 h-4" />} color="green" sub="USD pagado" />
         <StatCard label="Pendientes" value={pendiente} icon={<Clock className="w-4 h-4" />} color="orange" />
+      </div>
+
+      {/* Filter bar */}
+      <div className="bg-white border border-gray-100 rounded-xl px-4 py-2">
+        <FilterBar
+          filters={COBROS_FILTERS}
+          activeFilters={activeFilters}
+          onAddFilter={addFilter}
+          onRemoveFilter={removeFilter}
+          onClearAll={clearAll}
+          searchValue={search}
+          onSearchChange={setSearch}
+          searchPlaceholder="Buscar empresa o concepto..."
+        />
+        {(activeFilters.length > 0 || search) && (
+          <p className="text-xs text-gray-400 pb-1">{filtered.length} de {data.length} cobros</p>
+        )}
       </div>
 
       {/* Progress bar */}

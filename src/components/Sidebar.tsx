@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 import {
   LayoutDashboard, Users, Briefcase, Truck,
   CheckSquare, Calendar, DollarSign,
-  Building2, LogOut, ShieldCheck
+  Building2, LogOut, ShieldCheck, FileSpreadsheet
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAppStore } from '@/store/app.store';
@@ -20,6 +20,7 @@ const ALL_NAV = [
   { href: '/auspiciantes', label: 'Auspiciantes', icon: Briefcase,       modulo: 'auspiciantes' },
   { href: '/cobros',       label: 'Cobros',       icon: DollarSign,      modulo: 'cobros' },
   { href: '/tareas',       label: 'Tareas',       icon: CheckSquare,     modulo: 'tareas' },
+  { href: '/excel',        label: 'Excel',        icon: FileSpreadsheet, modulo: 'excel' },
   { href: '/admin',        label: 'Usuarios',     icon: ShieldCheck,     modulo: 'admin' },
 ];
 

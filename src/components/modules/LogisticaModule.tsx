@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { Truck, Plane, Hotel, Car, Package } from 'lucide-react';
 import { useAppStore } from '@/store/app.store';
 import { useLogistica } from '@/hooks/useData';
+import { useFilters } from '@/hooks/useFilters';
+import { FilterBar, type FilterDef } from '@/components/ui/FilterBar';
 import { Badge, Button, Modal, Input, Select, Textarea, StatCard, EmptyState, Card, Spinner } from '@/components/ui';
 import { LOGISTICA_ESTADOS, LOGISTICA_TIPO_ICON, formatDate } from '@/lib/utils';
 import type { Logistica, EstadoLogistica, TipoLogistica } from '@/types';
@@ -22,14 +24,24 @@ const TIPO_COLORS: Record<TipoLogistica, string> = {
   otro:       'bg-gray-50 text-gray-600',
 };
 
+const LOG_FILTERS: FilterDef[] = [
+  { id: 'tipo', label: 'Tipo', type: 'select', options: [
+    { value: 'vuelo', label: 'Vuelo' }, { value: 'hotel', label: 'Hotel' },
+    { value: 'transporte', label: 'Transporte' }, { value: 'otro', label: 'Otro' },
+  ]},
+  { id: 'estado', label: 'Estado', type: 'select', options: Object.entries(LOGISTICA_ESTADOS).map(([v,c]) => ({ value: v, label: c.label })) },
+  { id: 'responsable', label: 'Responsable', type: 'text' },
+  { id: 'fecha', label: 'Fecha requerida', type: 'date_range' },
+];
+
 export default function LogisticaModule() {
   const { selectedCongress } = useAppStore();
   const { data, loading, update } = useLogistica(selectedCongress?.id);
+  const { activeFilters, search, setSearch, addFilter, removeFilter, clearAll, applyFilters } = useFilters();
   const [editing, setEditing] = useState<Logistica | null>(null);
   const [form, setForm] = useState<Partial<Logistica>>({});
   const [saving, setSaving] = useState(false);
-  const [filterTipo, setFilterTipo] = useState('');
-  const [filterEstado, setFilterEstado] = useState('');
+
 
   const openEdit = (l: Logistica) => { setEditing(l); setForm({ ...l }); };
 
@@ -43,9 +55,18 @@ export default function LogisticaModule() {
 
   if (!selectedCongress) return <EmptyState icon="🏛️" title="Seleccioná un congreso" />;
 
-  const filtered = data
-    .filter(l => !filterTipo || l.tipo === filterTipo)
-    .filter(l => !filterEstado || l.estado === filterEstado);
+  const filtered = applyFilters(data, {
+    tipo: (l, v) => l.tipo === v,
+    estado: (l, v) => l.estado === v,
+    responsable: (l, v) => (l.responsable || '').toLowerCase().includes(v.toLowerCase()),
+    fecha: (l, v) => {
+      const [from, to] = v.split('|');
+      if (!l.fecha_requerida) return false;
+      if (from && l.fecha_requerida < from) return false;
+      if (to && l.fecha_requerida > to) return false;
+      return true;
+    },
+  });
 
   const stats = {
     total: data.length,
@@ -70,21 +91,8 @@ export default function LogisticaModule() {
           <p className="text-sm text-gray-500 mt-0.5">Generada automáticamente al confirmar disertantes</p>
         </div>
         <div className="flex items-center gap-2">
-          <select value={filterTipo} onChange={e => setFilterTipo(e.target.value)}
-            className="text-sm border border-gray-200 rounded-lg px-3 py-2 bg-white focus:outline-none">
-            <option value="">Todos los tipos</option>
-            <option value="vuelo">Vuelo</option>
-            <option value="hotel">Hotel</option>
-            <option value="transporte">Transporte</option>
-            <option value="otro">Otro</option>
-          </select>
-          <select value={filterEstado} onChange={e => setFilterEstado(e.target.value)}
-            className="text-sm border border-gray-200 rounded-lg px-3 py-2 bg-white focus:outline-none">
-            <option value="">Todos los estados</option>
-            {Object.entries(LOGISTICA_ESTADOS).map(([v, c]) => (
-              <option key={v} value={v}>{c.label}</option>
-            ))}
-          </select>
+
+  
         </div>
       </div>
 
@@ -93,6 +101,23 @@ export default function LogisticaModule() {
         <StatCard label="Pendiente" value={stats.pendiente} icon={<Truck className="w-4 h-4" />} color="orange" />
         <StatCard label="En gestión" value={stats.en_gestion} icon={<Truck className="w-4 h-4" />} color="blue" />
         <StatCard label="Confirmado" value={stats.confirmado} icon={<Truck className="w-4 h-4" />} color="green" />
+      </div>
+
+      {/* Filter bar */}
+      <div className="bg-white border border-gray-100 rounded-xl px-4 py-2">
+        <FilterBar
+          filters={LOG_FILTERS}
+          activeFilters={activeFilters}
+          onAddFilter={addFilter}
+          onRemoveFilter={removeFilter}
+          onClearAll={clearAll}
+          searchValue={search}
+          onSearchChange={setSearch}
+          searchPlaceholder="Buscar disertante, proveedor..."
+        />
+        {(activeFilters.length > 0 || search) && (
+          <p className="text-xs text-gray-400 pb-1">{filtered.length} de {data.length} ítems</p>
+        )}
       </div>
 
       {loading ? (

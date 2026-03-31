@@ -20,14 +20,14 @@ export const PERMISOS: Record<Rol, {
   puedeVer: string[];
 }> = {
   master: {
-    modulos: ['dashboard','reuniones','disertantes','logistica','auspiciantes','cobros','tareas','admin'],
-    puedeEditar: ['dashboard','reuniones','disertantes','logistica','auspiciantes','cobros','tareas','admin'],
-    puedeVer: ['dashboard','reuniones','disertantes','logistica','auspiciantes','cobros','tareas','admin'],
+    modulos: ['dashboard','reuniones','disertantes','logistica','auspiciantes','cobros','tareas','admin','excel'],
+    puedeEditar: ['dashboard','reuniones','disertantes','logistica','auspiciantes','cobros','tareas','admin','excel'],
+    puedeVer: ['dashboard','reuniones','disertantes','logistica','auspiciantes','cobros','tareas','admin','excel'],
   },
   asistente: {
-    modulos: ['dashboard','reuniones','disertantes','logistica','auspiciantes','tareas'],
-    puedeEditar: ['reuniones','disertantes','logistica','auspiciantes','tareas'],
-    puedeVer: ['dashboard','reuniones','disertantes','logistica','auspiciantes','tareas'],
+    modulos: ['dashboard','reuniones','disertantes','logistica','auspiciantes','tareas','excel'],
+    puedeEditar: ['reuniones','disertantes','logistica','auspiciantes','tareas','excel'],
+    puedeVer: ['dashboard','reuniones','disertantes','logistica','auspiciantes','tareas','excel'],
   },
   logistica: {
     modulos: ['dashboard','disertantes','logistica','tareas'],
@@ -35,9 +35,9 @@ export const PERMISOS: Record<Rol, {
     puedeVer: ['dashboard','disertantes','logistica','tareas'],
   },
   sociedad: {
-    modulos: ['dashboard','disertantes','auspiciantes'],
+    modulos: ['dashboard','disertantes','auspiciantes','excel'],
     puedeEditar: [],
-    puedeVer: ['dashboard','disertantes','auspiciantes'],
+    puedeVer: ['dashboard','disertantes','auspiciantes','excel'],
   },
 };
 
